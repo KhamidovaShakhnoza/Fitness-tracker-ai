@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}AI Coach{% endblock %}
+
+{% block content %}
+<h2>AI Fitness Coach 🤖</h2>
+
+<div id="chatbox" style="height:300px; overflow:auto; border:1px solid #ccc; padding:10px;"></div>
+
+<input type="text" id="message" class="form-control mt-3">
+<button class="btn btn-primary mt-2" onclick="sendMessage()">Send</button>
+
+<script>
+function sendMessage() {
+    let msg = document.getElementById("message").value;
+
+    fetch("/chatbot/ask", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({message: msg})
+    })
+    .then(res => res.json())
+    .then(data => {
+        let box = document.getElementById("chatbox");
+        box.innerHTML += "<p><b>You:</b> " + msg + "</p>";
+        box.innerHTML += "<p><b>AI:</b> " + data.response + "</p>";
+    });
+}
+</script>
+{% endblock %}

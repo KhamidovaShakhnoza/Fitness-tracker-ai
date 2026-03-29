@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Statistics – Fitness Tracker{% endblock %}
+<script>
+
+  window.statsData = {
+    weeklyLabels: {{ weekly_labels | tojson }},
+    weeklyData: {{ weekly_data | tojson }},
+    perDayLabels: {{ labels | tojson }},
+    perDayData: {{ data | tojson }},
+    activityLabels: {{ activity_labels | tojson }},
+    activityData: {{ activity_data | tojson }}
+  };
+</script>
+
+{% block content %}
+  <h2>Statistics</h2>
+  <p class="text-muted">Overview of your workout progress.</p>
+
+  <!-- Summary cards -->
+  <div class="row mt-3 mb-4">
+    <div class="col-md-4">
+      <div class="card mb-3">
+        <div class="card-body">
+          <h5 class="card-title">Total Workouts</h5>
+          <p class="display-4 mb-0">{{ total_workouts }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card mb-3">
+        <div class="card-body">
+          <h5 class="card-title">Total Minutes</h5>
+          <p class="display-4 mb-0">{{ total_minutes }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card mb-3">
+        <div class="card-body">
+          <h5 class="card-title">Total Calories</h5>
+          <p class="display-4 mb-0">{{ total_calories }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <div class="row mt-4">
+    <div class="col-md-6">
+      <h3>Calories per Day</h3>
+      <canvas id="caloriesPerDayChart" height="150"></canvas>
+    </div>
+    <div class="col-md-6">
+      <h3>Calories by Activity Type</h3>
+      <canvas id="caloriesByActivityChart" height="150"></canvas>
+    </div>
+
+  </div>
+<a href="{{ url_for('add_workout') }}">Add more workouts</a>.
+  <!-- Load Chart.js here so we are sure it exists -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    // Data coming from Flask (Python) as JSON
+    const caloriesPerDayLabels = {{ labels | tojson }};
+    const caloriesPerDayData   = {{ data   | tojson }};
+    const activityLabels       = {{ activity_labels | tojson }};
+    const activityData         = {{ activity_data   | tojson }};
+
+    // Optional: see in browser console if data is there
+    console.log("caloriesPerDayLabels", caloriesPerDayLabels);
+    console.log("caloriesPerDayData", caloriesPerDayData);
+    console.log("activityLabels", activityLabels);
+    console.log("activityData", activityData);
+
+    document.addEventListener("DOMContentLoaded", function () {
+      // ---- Chart 1: Calories per Day (line) ----
+      if (caloriesPerDayLabels.length > 0) {
+        const ctx1 = document
+          .getElementById("caloriesPerDayChart")
+          .getContext("2d");
+
+        new Chart(ctx1, {
+          type: "line",
+          data: {
+            labels: caloriesPerDayLabels,
+            datasets: [{
+              label: "Calories",
+              data: caloriesPerDayData,
+              borderWidth: 2,
+              fill: false
+            }]
+          },
+          options: {
+            responsive: true,
+            scales: {
+              y: { beginAtZero: true }
+            }
+          }
+        });
+      }
+
+      // ---- Chart 2: Calories by Activity Type (bar) ----
+      if (activityLabels.length > 0) {
+        const ctx2 = document
+          .getElementById("caloriesByActivityChart")
+          .getContext("2d");
+
+        new Chart(ctx2, {
+          type: "bar",
+          data: {
+            labels: activityLabels,
+            datasets: [{
+              label: "Calories",
+              data: activityData,
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            scales: {
+              y: { beginAtZero: true }
+            }
+          }
+        });
+      }
+    });
+
+  </script>
+{% endblock %}
+
+
+

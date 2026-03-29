@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}DailyLift{% endblock %}
+
+{% block content %}
+<div class="hero">
+  <h1>Welcome to DailyLift</h1>
+  <p class="lead">Your daily workout log—quick entries, workout history, and weekly insights.</p>
+  <p class="hero-sub">Log in, add today’s workout, and see your weekly insights at a glance.</p>
+
+  <div class="hero-cta">
+    <img
+      src="{{ url_for('static', filename='images/hero.jpg') }}"
+      alt="Workout motivation"
+      class="hero-img"
+    >
+
+    <div class="hero-actions">
+      {% if not session.get("user_id") %}
+        <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">Log in</a>
+        <a href="{{ url_for('register') }}" class="btn btn-outline-secondary btn-lg">Create account</a>
+      {% else %}
+        <a href="{{ url_for('add_workout') }}" class="btn btn-primary btn-lg">Add Workout</a>
+        <a href="{{ url_for('list_workouts') }}" class="btn btn-outline-secondary btn-lg">My Workouts</a>
+        <a href="{{ url_for('stats') }}" class="btn btn-outline-dark btn-lg">View Stats</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
