@@ -59,7 +59,17 @@ def admin_required(f):
 @app.route("/")
 @login_required
 def home():
-    return render_template("home.html")
+    user_id = session["user_id"]
+    total_workouts = Workout.query.filter_by(user_id=user_id).count()
+    total_calories = db.session.query(sa_func.sum(Workout.calories)).filter_by(user_id=user_id).scalar() or 0
+    total_minutes  = db.session.query(sa_func.sum(Workout.duration_minutes)).filter_by(user_id=user_id).scalar() or 0
+    recent_workouts = Workout.query.filter_by(user_id=user_id).order_by(Workout.workout_date.desc()).limit(5).all()
+    return render_template("home.html",
+        total_workouts=total_workouts,
+        total_calories=total_calories,
+        total_minutes=total_minutes,
+        recent_workouts=recent_workouts
+    )
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -107,8 +117,8 @@ def add_workout():
         db.session.add(workout)
         db.session.commit()
         return redirect(url_for("list_workouts"))
-    return render_template("workout_new.html")
-
+    today = datetime.today().strftime("%Y-%m-%d")
+    return render_template("workout_new.html", today=today)
 @app.route("/workouts")
 @login_required
 def list_workouts():
@@ -137,7 +147,7 @@ def stats():
     )
 
 # ================= 🤖 GEMINI AI =================
-genai.configure(api_key="AIzaSyBT3al8wBYEFSDFXLRknNO67mWObhgaPC0")  # 🔑 Paste your key here
+genai.configure(api_key="AIzaSyAja6X-Lf0yoIlgU4V9qpNgPBeNieHJad8")  # 🔑 Paste your key here
 
 model = genai.GenerativeModel(
     model_name="gemini-2.5-flash",

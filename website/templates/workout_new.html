@@ -1,37 +1,136 @@
 {% extends "base.html" %}
+{% block title %}Log Workout{% endblock %}
 
-{% block title %}Add Workout – Fitness Tracker{% endblock %}
+{% block head %}
+<style>
+  .form-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 32px 36px;
+    max-width: 680px;
+  }
+
+  .form-section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 24px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .form-section-title:first-child { margin-top: 0; }
+
+  .activity-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .activity-option { display: none; }
+  .activity-option + label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 10px;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 11px;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    text-align: center;
+  }
+  .activity-option + label .act-emoji { font-size: 22px; }
+  .activity-option + label:hover { border-color: var(--border-hover); background: var(--surface3); color: var(--text); }
+  .activity-option:checked + label {
+    border-color: var(--plum-400);
+    background: rgba(92,41,112,0.2);
+    color: var(--text);
+    box-shadow: 0 0 0 2px rgba(92,41,112,0.2);
+  }
+
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+
+  textarea { resize: vertical; min-height: 80px; }
+
+  .submit-row { display: flex; gap: 12px; align-items: center; margin-top: 28px; }
+</style>
+{% endblock %}
 
 {% block content %}
-  <h2>Add Workout</h2>
+<div class="page-header">
+  <div>
+    <div class="page-title">Log Workout</div>
+    <div class="page-sub">Record your activity details</div>
+  </div>
+</div>
 
-  <form method="post" class="mt-3" action="{{ url_for('add_workout') }}">
-    <div class="form-group">
-      <label for="workout_date">Date</label>
-      <input type="date" class="form-control" id="workout_date" name="workout_date" required>
+<div class="form-card">
+  <form method="POST">
+
+    <div class="form-section-title">Activity Type</div>
+    <div class="activity-grid">
+      <input type="radio" name="activity_type" id="act-running" value="Running" class="activity-option" required/>
+      <label for="act-running"><span class="act-emoji">🏃</span>Running</label>
+
+      <input type="radio" name="activity_type" id="act-cycling" value="Cycling" class="activity-option"/>
+      <label for="act-cycling"><span class="act-emoji">🚴</span>Cycling</label>
+
+      <input type="radio" name="activity_type" id="act-swimming" value="Swimming" class="activity-option"/>
+      <label for="act-swimming"><span class="act-emoji">🏊</span>Swimming</label>
+
+      <input type="radio" name="activity_type" id="act-gym" value="Gym" class="activity-option"/>
+      <label for="act-gym"><span class="act-emoji">🏋️</span>Gym</label>
+
+      <input type="radio" name="activity_type" id="act-yoga" value="Yoga" class="activity-option"/>
+      <label for="act-yoga"><span class="act-emoji">🧘</span>Yoga</label>
+
+      <input type="radio" name="activity_type" id="act-hiit" value="HIIT" class="activity-option"/>
+      <label for="act-hiit"><span class="act-emoji">⚡</span>HIIT</label>
+
+      <input type="radio" name="activity_type" id="act-walking" value="Walking" class="activity-option"/>
+      <label for="act-walking"><span class="act-emoji">🚶</span>Walking</label>
+
+      <input type="radio" name="activity_type" id="act-other" value="Other" class="activity-option"/>
+      <label for="act-other"><span class="act-emoji">💪</span>Other</label>
+    </div>
+
+    <div class="form-section-title">Details</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input type="date" name="workout_date" required value="{{ today }}"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Duration (minutes)</label>
+        <input type="number" name="duration" placeholder="45" min="1" max="600" required/>
+      </div>
     </div>
 
     <div class="form-group">
-      <label for="activity_type">Activity Type</label>
-      <input type="text" class="form-control" id="activity_type" name="activity_type"
-             placeholder="Running, Gym, Cycling..." required>
+      <label class="form-label">Calories Burned</label>
+      <input type="number" name="calories" placeholder="350" min="0" max="5000" required/>
     </div>
 
+    <div class="form-section-title">Notes</div>
     <div class="form-group">
-      <label for="duration">Duration (minutes)</label>
-      <input type="number" class="form-control" id="duration" name="duration" min="1" required>
+      <label class="form-label">How did it go? (optional)</label>
+      <textarea name="notes" placeholder="Great session! Felt strong on the second lap..."></textarea>
     </div>
 
-    <div class="form-group">
-      <label for="calories">Calories</label>
-      <input type="number" class="form-control" id="calories" name="calories" min="1" required>
+    <div class="submit-row">
+      <button type="submit" class="btn btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Save Workout
+      </button>
+      <a href="{{ url_for('list_workouts') }}" class="btn btn-ghost">Cancel</a>
     </div>
-
-    <div class="form-group">
-      <label for="notes">Notes (optional)</label>
-      <textarea class="form-control" id="notes" name="notes" rows="3"></textarea>
-    </div>
-
-    <button type="submit" class="btn btn-primary">Save Workout</button>
   </form>
+</div>
 {% endblock %}

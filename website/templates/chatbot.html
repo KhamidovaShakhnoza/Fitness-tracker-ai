@@ -1,29 +1,442 @@
 {% extends "base.html" %}
 {% block title %}AI Coach{% endblock %}
 
+{% block head %}
+<style>
+  .chat-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 20px;
+    height: calc(100vh - 100px);
+  }
+
+  /* ---- Robot sidebar ---- */
+  .robot-panel {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .robot-wrap {
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .robot-glow {
+    position: absolute;
+    inset: -20px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(90,107,42,0.2) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  @keyframes robot-float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+  }
+  .robot-svg { animation: robot-float 3s ease-in-out infinite; display: block; }
+
+  @keyframes blink {
+    0%, 90%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(0.1); }
+  }
+  .robot-eye { animation: blink 4s ease-in-out infinite; transform-origin: center; }
+
+  .robot-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .robot-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--olive-400);
+    box-shadow: 0 0 6px rgba(163,181,90,0.6);
+  }
+
+  .robot-stats {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .r-stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    background: var(--surface2);
+    border-radius: 9px;
+    font-size: 12.5px;
+  }
+  .r-stat .r-label { color: var(--text-muted); }
+  .r-stat .r-val { font-weight: 500; color: var(--text); }
+
+  .suggestion-chips {
+    width: 100%;
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .suggestion-chips p { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+  .chip {
+    padding: 8px 12px;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.18s;
+    text-align: left;
+  }
+  .chip:hover { background: rgba(92,41,112,0.2); border-color: rgba(92,41,112,0.4); color: var(--text); }
+
+  /* ---- Chat area ---- */
+  .chat-area {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+  }
+
+  .chat-header {
+    padding: 16px 22px;
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .chat-header-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--plum-500);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+  .chat-header-name { font-size: 14px; font-weight: 500; }
+  .chat-header-sub { font-size: 11.5px; color: var(--text-muted); }
+
+  .messages-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .msg {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    max-width: 82%;
+  }
+  .msg.user-msg { flex-direction: row-reverse; align-self: flex-end; }
+
+  .msg-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .msg-avatar.bot-av { background: var(--plum-500); }
+  .msg-avatar.user-av { background: var(--olive-600); font-size: 11px; font-weight: 500; color: #fff; }
+
+  .msg-bubble {
+    padding: 11px 15px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .bot-msg .msg-bubble {
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-top-left-radius: 4px;
+    color: var(--text);
+  }
+  .user-msg .msg-bubble {
+    background: var(--plum-500);
+    color: #fff;
+    border-top-right-radius: 4px;
+  }
+
+  .typing-indicator {
+    display: none;
+    gap: 4px;
+    align-items: center;
+    padding: 12px 16px;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 14px;
+    border-top-left-radius: 4px;
+    width: fit-content;
+  }
+  .typing-indicator span {
+    width: 6px;
+    height: 6px;
+    background: var(--text-muted);
+    border-radius: 50%;
+    animation: typing-bounce 1.2s ease-in-out infinite;
+  }
+  .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typing-bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+  .chat-input-bar {
+    padding: 14px 18px;
+    border-top: 0.5px solid var(--border);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  #chat-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 22px;
+    padding: 10px 18px;
+    font-size: 13.5px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #chat-input:focus { border-color: var(--plum-400); }
+
+  .send-btn {
+    width: 40px;
+    height: 40px;
+    background: var(--plum-500);
+    border: none;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.18s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { background: var(--plum-400); transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.97); }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+</style>
+{% endblock %}
+
 {% block content %}
-<h2>AI Fitness Coach 🤖</h2>
+<div class="page-header" style="margin-bottom:20px">
+  <div>
+    <div class="page-title">AI Coach</div>
+    <div class="page-sub">Your personal fitness advisor powered by Gemini AI</div>
+  </div>
+</div>
 
-<div id="chatbox" style="height:300px; overflow:auto; border:1px solid #ccc; padding:10px;"></div>
+<div class="chat-layout">
 
-<input type="text" id="message" class="form-control mt-3">
-<button class="btn btn-primary mt-2" onclick="sendMessage()">Send</button>
+  <!-- Robot sidebar -->
+  <div class="robot-panel">
+    <div class="robot-wrap">
+      <div class="robot-glow"></div>
+      <!-- Cute robot SVG -->
+      <svg class="robot-svg" width="130" height="150" viewBox="0 0 130 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- antenna -->
+        <line x1="65" y1="18" x2="65" y2="6" stroke="#7B3F94" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="65" cy="4" r="4" fill="#A3B55A"/>
+        <!-- antenna glow pulse -->
+        <circle cx="65" cy="4" r="7" fill="rgba(163,181,90,0.2)">
+          <animate attributeName="r" values="4;9;4" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.3;0;0.3" dur="2s" repeatCount="indefinite"/>
+        </circle>
+
+        <!-- head -->
+        <rect x="30" y="18" width="70" height="56" rx="18" fill="#2E1A3C" stroke="#5C2970" stroke-width="1.5"/>
+
+        <!-- screen/visor inside head -->
+        <rect x="38" y="26" width="54" height="34" rx="10" fill="#1A0D22" stroke="rgba(92,41,112,0.5)" stroke-width="0.5"/>
+
+        <!-- eyes -->
+        <g class="robot-eye">
+          <rect x="44" y="32" width="16" height="14" rx="5" fill="#5C2970"/>
+          <circle cx="52" cy="39" r="5" fill="#A3B55A"/>
+          <circle cx="54" cy="37" r="1.5" fill="#fff" opacity="0.6"/>
+        </g>
+        <g class="robot-eye" style="animation-delay:0.5s">
+          <rect x="70" y="32" width="16" height="14" rx="5" fill="#5C2970"/>
+          <circle cx="78" cy="39" r="5" fill="#A3B55A"/>
+          <circle cx="80" cy="37" r="1.5" fill="#fff" opacity="0.6"/>
+        </g>
+
+        <!-- mouth smile -->
+        <path d="M50 52 Q65 62 80 52" stroke="#7B3F94" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+        <!-- ears -->
+        <rect x="16" y="34" width="14" height="22" rx="7" fill="#271638" stroke="#5C2970" stroke-width="1"/>
+        <rect x="100" y="34" width="14" height="22" rx="7" fill="#271638" stroke="#5C2970" stroke-width="1"/>
+        <circle cx="23" cy="45" r="4" fill="#A3B55A" opacity="0.6"/>
+        <circle cx="107" cy="45" r="4" fill="#A3B55A" opacity="0.6"/>
+
+        <!-- neck -->
+        <rect x="56" y="74" width="18" height="12" rx="4" fill="#271638" stroke="#5C2970" stroke-width="1"/>
+
+        <!-- body -->
+        <rect x="22" y="86" width="86" height="54" rx="16" fill="#271638" stroke="#5C2970" stroke-width="1.5"/>
+
+        <!-- chest panel -->
+        <rect x="36" y="96" width="58" height="34" rx="9" fill="#1A0D22" stroke="rgba(92,41,112,0.4)" stroke-width="0.5"/>
+
+        <!-- chest buttons -->
+        <circle cx="50" cy="108" r="6" fill="#5C2970"/>
+        <circle cx="50" cy="108" r="3" fill="#A3B55A"/>
+        <circle cx="65" cy="108" r="6" fill="#5C2970"/>
+        <circle cx="65" cy="108" r="3" fill="#7B3F94"/>
+        <circle cx="80" cy="108" r="6" fill="#5C2970"/>
+        <circle cx="80" cy="108" r="3" fill="#A3B55A"/>
+
+        <!-- chest progress bar -->
+        <rect x="40" y="120" width="50" height="5" rx="2.5" fill="#0D0816"/>
+        <rect x="40" y="120" width="32" height="5" rx="2.5" fill="#A3B55A"/>
+
+        <!-- arms -->
+        <rect x="4" y="88" width="18" height="40" rx="9" fill="#271638" stroke="#5C2970" stroke-width="1"/>
+        <rect x="108" y="88" width="18" height="40" rx="9" fill="#271638" stroke="#5C2970" stroke-width="1"/>
+
+        <!-- hands -->
+        <circle cx="13" cy="132" r="8" fill="#2E1A3C" stroke="#5C2970" stroke-width="1"/>
+        <circle cx="117" cy="132" r="8" fill="#2E1A3C" stroke="#5C2970" stroke-width="1"/>
+
+        <!-- legs stubs -->
+        <rect x="38" y="140" width="20" height="10" rx="5" fill="#271638" stroke="#5C2970" stroke-width="1"/>
+        <rect x="72" y="140" width="20" height="10" rx="5" fill="#271638" stroke="#5C2970" stroke-width="1"/>
+      </svg>
+    </div>
+
+    <div class="robot-name">FitBot</div>
+    <div class="robot-status"><div class="status-dot"></div>Online & Ready</div>
+
+    <div class="robot-stats">
+      <div class="r-stat">
+        <span class="r-label">Your workouts</span>
+        <span class="r-val" id="stat-workouts">—</span>
+      </div>
+      <div class="r-stat">
+        <span class="r-label">Calories burned</span>
+        <span class="r-val" id="stat-calories">—</span>
+      </div>
+      <div class="r-stat">
+        <span class="r-label">Minutes active</span>
+        <span class="r-val" id="stat-minutes">—</span>
+      </div>
+    </div>
+
+    <div class="suggestion-chips">
+      <p>Quick prompts</p>
+      <button class="chip" onclick="sendChip(this)">What should I eat after a workout?</button>
+      <button class="chip" onclick="sendChip(this)">How can I improve my endurance?</button>
+      <button class="chip" onclick="sendChip(this)">Am I working out enough?</button>
+      <button class="chip" onclick="sendChip(this)">Suggest a workout for tomorrow</button>
+    </div>
+  </div>
+
+  <!-- Chat area -->
+  <div class="chat-area">
+    <div class="chat-header">
+      <div class="chat-header-avatar">🤖</div>
+      <div>
+        <div class="chat-header-name">FitBot — Your AI Fitness Coach</div>
+        <div class="chat-header-sub">Powered by Gemini AI · Personalized to your data</div>
+      </div>
+    </div>
+
+    <div class="messages-wrap" id="messages">
+      <div class="msg bot-msg">
+        <div class="msg-avatar bot-av">🤖</div>
+        <div class="msg-bubble">Hey there! 💪 I'm FitBot, your personal AI fitness coach. I can see your workout history and give you personalized advice. What would you like to know today?</div>
+      </div>
+      <div class="typing-indicator" id="typing">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <div class="chat-input-bar">
+      <input type="text" id="chat-input" placeholder="Ask me anything about fitness..." />
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
 
 <script>
-function sendMessage() {
-    let msg = document.getElementById("message").value;
+  const messagesEl = document.getElementById('messages');
+  const inputEl    = document.getElementById('chat-input');
+  const sendBtn    = document.getElementById('send-btn');
+  const typingEl   = document.getElementById('typing');
+  const userInitials = '{{ session.get("username","U")[:2].upper() }}';
 
-    fetch("/chatbot/ask", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({message: msg})
-    })
-    .then(res => res.json())
-    .then(data => {
-        let box = document.getElementById("chatbox");
-        box.innerHTML += "<p><b>You:</b> " + msg + "</p>";
-        box.innerHTML += "<p><b>AI:</b> " + data.response + "</p>";
-    });
-}
+  inputEl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+
+  function sendChip(btn) {
+    inputEl.value = btn.textContent.trim();
+    sendMessage();
+  }
+
+  function appendMsg(text, role) {
+    const div = document.createElement('div');
+    div.className = `msg ${role === 'user' ? 'user-msg' : 'bot-msg'}`;
+    const av = document.createElement('div');
+    av.className = `msg-avatar ${role === 'user' ? 'user-av' : 'bot-av'}`;
+    av.textContent = role === 'user' ? userInitials : '🤖';
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    bubble.textContent = text;
+    div.appendChild(av);
+    div.appendChild(bubble);
+    messagesEl.insertBefore(div, typingEl);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  async function sendMessage() {
+    const text = inputEl.value.trim();
+    if (!text) return;
+    inputEl.value = '';
+    sendBtn.disabled = true;
+    appendMsg(text, 'user');
+    typingEl.style.display = 'flex';
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    try {
+      const res  = await fetch('/chatbot/ask', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({message: text}) });
+      const data = await res.json();
+      typingEl.style.display = 'none';
+      appendMsg(data.response, 'bot');
+    } catch(e) {
+      typingEl.style.display = 'none';
+      appendMsg('Sorry, something went wrong. Please try again.', 'bot');
+    }
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
 </script>
 {% endblock %}

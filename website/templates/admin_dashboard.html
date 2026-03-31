@@ -1,99 +1,129 @@
 {% extends "base.html" %}
-{% block title %}Admin Dashboard{% endblock %}
+{% block title %}Admin Panel{% endblock %}
+
+{% block head %}
+<style>
+  .admin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
+
+  .admin-stat {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .admin-stat-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .admin-stat-val { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; }
+  .admin-stat-label { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .data-section { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 0; overflow: hidden; margin-bottom: 20px; }
+  .data-section-header { padding: 16px 20px; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .data-section-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600; }
+
+  .data-table th, .data-table td { padding: 12px 20px; }
+  .data-table th:first-child, .data-table td:first-child { padding-left: 20px; }
+
+  .admin-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .admin-badge.role-admin { background: rgba(92,41,112,0.25); color: #C27EE0; }
+  .admin-badge.role-user  { background: rgba(90,107,42,0.2);  color: var(--olive-400); }
+</style>
+{% endblock %}
 
 {% block content %}
-
-<h2 class="mb-3">Admin Dashboard</h2>
-
-<!-- quick stats on top -->
-<div class="row mb-3">
-    <div class="col-md-4">
-        <div class="simple-card">
-            <p class="mb-1"><strong>Total Users</strong></p>
-            <p class="mb-0">{{ total_users }}</p>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="simple-card">
-            <p class="mb-1"><strong>Total Workouts</strong></p>
-            <p class="mb-0">{{ total_workouts }}</p>
-        </div>
-    </div>
+<div class="page-header">
+  <div>
+    <div class="page-title">Admin Panel</div>
+    <div class="page-sub">Manage users and monitor all activity</div>
+  </div>
 </div>
 
-<hr>
+<div class="admin-grid">
+  <div class="admin-stat">
+    <div class="admin-stat-icon" style="background:rgba(92,41,112,0.25)">👤</div>
+    <div>
+      <div class="admin-stat-val" style="color:#C27EE0">{{ users | length }}</div>
+      <div class="admin-stat-label">Total Users</div>
+    </div>
+  </div>
+  <div class="admin-stat">
+    <div class="admin-stat-icon" style="background:rgba(90,107,42,0.25)">🏋️</div>
+    <div>
+      <div class="admin-stat-val" style="color:#A3B55A">{{ workouts | length }}</div>
+      <div class="admin-stat-label">Total Workouts</div>
+    </div>
+  </div>
+  <div class="admin-stat">
+    <div class="admin-stat-icon" style="background:rgba(30,90,140,0.25)">🔥</div>
+    <div>
+      <div class="admin-stat-val" style="color:#7EC8D8">
+        {{ workouts | sum(attribute='calories') | int }}
+      </div>
+      <div class="admin-stat-label">Total Calories</div>
+    </div>
+  </div>
+</div>
 
-<h3 class="mt-3">All Users</h3>
-<table class="table table-sm">
+<!-- Users table -->
+<div class="data-section">
+  <div class="data-section-header">
+    <div class="data-section-title">All Users</div>
+    <span style="font-size:12px;color:var(--text-muted)">{{ users | length }} accounts</span>
+  </div>
+  <table class="data-table">
     <thead>
-        <tr>
-            <th>ID</th>
-            <th>Username</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th>Joined</th>
-            <th>Actions</th>
-        </tr>
+      <tr>
+        <th>ID</th>
+        <th>Username</th>
+        <th>Email</th>
+        <th>Role</th>
+      </tr>
     </thead>
     <tbody>
-        {% for u in users %}
-        <tr>
-            <td>{{ u.id }}</td>
-            <td>{{ u.username }}</td>
-            <td>{{ u.email }}</td>
-            <td>{{ u.role }}</td>
-            <td>
-                {% if u.created_at %}
-                    {{ u.created_at.strftime('%Y-%m-%d') }}
-                {% else %}
-                    -
-                {% endif %}
-            </td>
-            <td>
-                {% if u.id != session.get('user_id') %}
-                    <!-- don't let admin delete themselves -->
-                    <a href="{{ url_for('delete_user', user_id=u.id) }}"
-                       class="btn btn-danger btn-sm"
-                       onclick="return confirm('Are you sure you want to delete this user?');">
-                        Delete
-                    </a>
-                {% else %}
-                    <span class="text-muted">You</span>
-                {% endif %}
-            </td>
-        </tr>
-        {% endfor %}
+      {% for u in users %}
+      <tr>
+        <td>{{ u.id }}</td>
+        <td><strong>{{ u.username }}</strong></td>
+        <td>{{ u.email }}</td>
+        <td>
+          <span class="admin-badge role-{{ u.role }}">{{ u.role }}</span>
+        </td>
+      </tr>
+      {% endfor %}
     </tbody>
-</table>
+  </table>
+</div>
 
-<hr>
-
-<h3 class="mt-3">All Workouts</h3>
-<table class="table table-sm">
+<!-- Workouts table -->
+<div class="data-section">
+  <div class="data-section-header">
+    <div class="data-section-title">All Workouts</div>
+    <span style="font-size:12px;color:var(--text-muted)">{{ workouts | length }} logged</span>
+  </div>
+  <table class="data-table">
     <thead>
-        <tr>
-            <th>ID</th>
-            <th>User</th>
-            <th>Date</th>
-            <th>Activity</th>
-            <th>Minutes</th>
-            <th>Calories</th>
-            <th>Notes</th>
-        </tr>
+      <tr>
+        <th>User ID</th>
+        <th>Activity</th>
+        <th>Date</th>
+        <th>Duration</th>
+        <th>Calories</th>
+        <th>Notes</th>
+      </tr>
     </thead>
     <tbody>
-        {% for w in workouts %}
-        <tr>
-            <td>{{ w.id }}</td>
-            <td>{{ w.user.username }}</td>
-            <td>{{ w.workout_date }}</td>
-            <td>{{ w.activity_type }}</td>
-            <td>{{ w.duration_minutes }}</td>
-            <td>{{ w.calories }}</td>
-            <td>{{ w.notes or '' }}</td>
-        </tr>
-        {% endfor %}
+      {% for w in workouts | sort(attribute='workout_date', reverse=True) %}
+      <tr>
+        <td>{{ w.user_id }}</td>
+        <td><strong>{{ w.activity_type }}</strong></td>
+        <td>{{ w.workout_date.strftime('%b %d, %Y') if w.workout_date else '—' }}</td>
+        <td>{{ w.duration_minutes }} min</td>
+        <td style="color:var(--olive-400)">{{ w.calories }} kcal</td>
+        <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ w.notes or '—' }}</td>
+      </tr>
+      {% endfor %}
     </tbody>
-</table>
-
+  </table>
+</div>
 {% endblock %}

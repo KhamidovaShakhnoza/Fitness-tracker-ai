@@ -1,137 +1,147 @@
 {% extends "base.html" %}
+{% block title %}Stats{% endblock %}
 
-{% block title %}Statistics – Fitness Tracker{% endblock %}
-<script>
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  .stats-top-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
 
-  window.statsData = {
-    weeklyLabels: {{ weekly_labels | tojson }},
-    weeklyData: {{ weekly_data | tojson }},
-    perDayLabels: {{ labels | tojson }},
-    perDayData: {{ data | tojson }},
-    activityLabels: {{ activity_labels | tojson }},
-    activityData: {{ activity_data | tojson }}
-  };
-</script>
+  .big-stat-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .big-stat-card::before {
+    content: '';
+    position: absolute;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    top: -30px; right: -30px;
+    pointer-events: none;
+  }
+  .bsc-1::before { background: radial-gradient(circle, rgba(92,41,112,0.25) 0%, transparent 70%); }
+  .bsc-2::before { background: radial-gradient(circle, rgba(90,107,42,0.25) 0%, transparent 70%); }
+  .bsc-3::before { background: radial-gradient(circle, rgba(30,90,140,0.25) 0%, transparent 70%); }
 
-{% block content %}
-  <h2>Statistics</h2>
-  <p class="text-muted">Overview of your workout progress.</p>
+  .big-stat-icon { font-size: 24px; margin-bottom: 12px; }
+  .big-stat-val { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; }
+  .big-stat-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.8px; }
 
-  <!-- Summary cards -->
-  <div class="row mt-3 mb-4">
-    <div class="col-md-4">
-      <div class="card mb-3">
-        <div class="card-body">
-          <h5 class="card-title">Total Workouts</h5>
-          <p class="display-4 mb-0">{{ total_workouts }}</p>
-        </div>
-      </div>
-    </div>
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .chart-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 22px; }
+  .chart-card canvas { max-height: 240px; }
 
-    <div class="col-md-4">
-      <div class="card mb-3">
-        <div class="card-body">
-          <h5 class="card-title">Total Minutes</h5>
-          <p class="display-4 mb-0">{{ total_minutes }}</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-md-4">
-      <div class="card mb-3">
-        <div class="card-body">
-          <h5 class="card-title">Total Calories</h5>
-          <p class="display-4 mb-0">{{ total_calories }}</p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <hr>
-
-  <div class="row mt-4">
-    <div class="col-md-6">
-      <h3>Calories per Day</h3>
-      <canvas id="caloriesPerDayChart" height="150"></canvas>
-    </div>
-    <div class="col-md-6">
-      <h3>Calories by Activity Type</h3>
-      <canvas id="caloriesByActivityChart" height="150"></canvas>
-    </div>
-
-  </div>
-<a href="{{ url_for('add_workout') }}">Add more workouts</a>.
-  <!-- Load Chart.js here so we are sure it exists -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-  <script>
-    // Data coming from Flask (Python) as JSON
-    const caloriesPerDayLabels = {{ labels | tojson }};
-    const caloriesPerDayData   = {{ data   | tojson }};
-    const activityLabels       = {{ activity_labels | tojson }};
-    const activityData         = {{ activity_data   | tojson }};
-
-    // Optional: see in browser console if data is there
-    console.log("caloriesPerDayLabels", caloriesPerDayLabels);
-    console.log("caloriesPerDayData", caloriesPerDayData);
-    console.log("activityLabels", activityLabels);
-    console.log("activityData", activityData);
-
-    document.addEventListener("DOMContentLoaded", function () {
-      // ---- Chart 1: Calories per Day (line) ----
-      if (caloriesPerDayLabels.length > 0) {
-        const ctx1 = document
-          .getElementById("caloriesPerDayChart")
-          .getContext("2d");
-
-        new Chart(ctx1, {
-          type: "line",
-          data: {
-            labels: caloriesPerDayLabels,
-            datasets: [{
-              label: "Calories",
-              data: caloriesPerDayData,
-              borderWidth: 2,
-              fill: false
-            }]
-          },
-          options: {
-            responsive: true,
-            scales: {
-              y: { beginAtZero: true }
-            }
-          }
-        });
-      }
-
-      // ---- Chart 2: Calories by Activity Type (bar) ----
-      if (activityLabels.length > 0) {
-        const ctx2 = document
-          .getElementById("caloriesByActivityChart")
-          .getContext("2d");
-
-        new Chart(ctx2, {
-          type: "bar",
-          data: {
-            labels: activityLabels,
-            datasets: [{
-              label: "Calories",
-              data: activityData,
-              borderWidth: 2
-            }]
-          },
-          options: {
-            responsive: true,
-            scales: {
-              y: { beginAtZero: true }
-            }
-          }
-        });
-      }
-    });
-
-  </script>
+  .activity-breakdown { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 22px; margin-top: 20px; }
+  .breakdown-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .breakdown-row { display: flex; align-items: center; gap: 12px; }
+  .breakdown-name { font-size: 13px; color: var(--text-muted); width: 90px; flex-shrink: 0; }
+  .breakdown-bar-wrap { flex: 1; height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+  .breakdown-bar { height: 100%; border-radius: 3px; }
+  .breakdown-val { font-size: 12px; color: var(--text); font-weight: 500; width: 40px; text-align: right; flex-shrink: 0; }
+</style>
 {% endblock %}
 
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">Your Stats</div>
+    <div class="page-sub">Overview of all your fitness activity</div>
+  </div>
+</div>
 
+<div class="stats-top-grid">
+  <div class="big-stat-card bsc-1">
+    <div class="big-stat-icon">🏋️</div>
+    <div class="big-stat-val" style="color:#C27EE0">{{ total_workouts }}</div>
+    <div class="big-stat-label">Total Workouts</div>
+  </div>
+  <div class="big-stat-card bsc-2">
+    <div class="big-stat-icon">🔥</div>
+    <div class="big-stat-val" style="color:#A3B55A">{{ "{:,}".format(total_calories) }}</div>
+    <div class="big-stat-label">Calories Burned</div>
+  </div>
+  <div class="big-stat-card bsc-3">
+    <div class="big-stat-icon">⏱️</div>
+    <div class="big-stat-val" style="color:#7EC8D8">{{ "{:,}".format(total_minutes) }}</div>
+    <div class="big-stat-label">Minutes Active</div>
+  </div>
+</div>
 
+{% if labels %}
+<div class="charts-grid">
+  <div class="chart-card">
+    <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:600;margin-bottom:16px;">Calories Over Time</div>
+    <canvas id="caloriesChart"></canvas>
+  </div>
+  <div class="chart-card">
+    <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:600;margin-bottom:16px;">Activity Breakdown</div>
+    <canvas id="activityChart"></canvas>
+  </div>
+</div>
+
+<script>
+const chartDefaults = {
+  color: '#9880B0',
+  borderColor: 'rgba(255,255,255,0.06)',
+  font: { family: 'DM Sans, sans-serif', size: 11 }
+};
+Chart.defaults.color = chartDefaults.color;
+Chart.defaults.borderColor = chartDefaults.borderColor;
+Chart.defaults.font = chartDefaults.font;
+
+new Chart(document.getElementById('caloriesChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ labels | tojson }},
+    datasets: [{
+      label: 'Calories',
+      data: {{ data | tojson }},
+      backgroundColor: 'rgba(90,107,42,0.5)',
+      borderColor: '#A3B55A',
+      borderWidth: 1,
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' } }
+    }
+  }
+});
+
+new Chart(document.getElementById('activityChart'), {
+  type: 'doughnut',
+  data: {
+    labels: {{ activity_labels | tojson }},
+    datasets: [{
+      data: {{ activity_data | tojson }},
+      backgroundColor: ['rgba(163,181,90,0.7)','rgba(123,63,148,0.7)','rgba(126,200,216,0.7)','rgba(232,164,112,0.7)','rgba(194,126,224,0.7)','rgba(116,194,116,0.7)'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 14, boxWidth: 10, borderRadius: 3 } }
+    }
+  }
+});
+</script>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="empty-icon">📊</div>
+    <strong style="color:var(--text)">No data yet</strong>
+    <p>Log some workouts and your stats will appear here!</p>
+    <a href="{{ url_for('add_workout') }}" class="btn btn-primary" style="margin-top:14px">Log Workout</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,84 +1,88 @@
 {% extends "base.html" %}
+{% block title %}Workouts{% endblock %}
 
-{% block title %}My Workouts – Fitness Tracker{% endblock %}
+{% block head %}
+<style>
+  .workout-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    transition: border-color 0.18s, background 0.18s;
+  }
+  .workout-card:hover { border-color: var(--border-hover); background: var(--surface2); }
+
+  .workout-card .activity-icon { width: 42px; height: 42px; border-radius: 10px; font-size: 20px; }
+
+  .wc-info { flex: 1; }
+  .wc-name { font-size: 14.5px; font-weight: 500; color: var(--text); }
+  .wc-date { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .wc-notes { font-size: 12px; color: var(--text-muted); margin-top: 4px; font-style: italic; max-width: 400px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .wc-stats { display: flex; gap: 20px; }
+  .wc-stat { text-align: center; }
+  .wc-stat .val { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 600; }
+  .wc-stat .lbl { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+  .empty-cta { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 60px; }
+</style>
+{% endblock %}
 
 {% block content %}
-  <div class="d-flex justify-content-between align-items-center">
-    <h2 class="mb-0">My Workouts</h2>
-    <a href="{{ url_for('add_workout') }}" class="btn btn-success">
-      + Add Workout
-    </a>
+<div class="page-header">
+  <div>
+    <div class="page-title">Workouts</div>
+    <div class="page-sub">All your logged activities</div>
   </div>
+  <a href="{{ url_for('add_workout') }}" class="btn btn-primary">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Log Workout
+  </a>
+</div>
 
-  <!-- Filter form -->
-  <form method="get" class="form-inline mt-3 mb-3">
-    <div class="form-group mr-2">
-      <label for="start_date" class="mr-1">From</label>
-      <input type="date" id="start_date" name="start_date"
-             class="form-control"
-             value="{{ start_date }}">
+{% if workouts %}
+  {% set icons = {'Running': '🏃', 'Cycling': '🚴', 'Swimming': '🏊', 'Gym': '🏋️', 'Yoga': '🧘', 'HIIT': '⚡', 'Walking': '🚶'} %}
+  {% set bg_map = {'Running': 'rgba(90,107,42,0.2)', 'Cycling': 'rgba(92,41,112,0.25)', 'Swimming': 'rgba(30,90,140,0.2)', 'Gym': 'rgba(180,80,30,0.2)', 'Yoga': 'rgba(140,30,90,0.2)', 'HIIT': 'rgba(160,100,20,0.2)', 'Walking': 'rgba(60,90,60,0.2)'} %}
+  {% set color_map = {'Running': '#A3B55A', 'Cycling': '#C27EE0', 'Swimming': '#7EC8D8', 'Gym': '#E8A870', 'Yoga': '#E870B8', 'HIIT': '#E8C870', 'Walking': '#90B890'} %}
+
+  {% for w in workouts | sort(attribute='workout_date', reverse=True) %}
+  <div class="workout-card">
+    <div class="activity-icon" style="background:{{ bg_map.get(w.activity_type, 'rgba(92,41,112,0.2)') }}; display:flex; align-items:center; justify-content:center; font-size:20px;">
+      {{ icons.get(w.activity_type, '💪') }}
     </div>
-
-    <div class="form-group mr-2">
-      <label for="end_date" class="mr-1">To</label>
-      <input type="date" id="end_date" name="end_date"
-             class="form-control"
-             value="{{ end_date }}">
+    <div class="wc-info">
+      <div class="wc-name">{{ w.activity_type }}</div>
+      <div class="wc-date">{{ w.workout_date.strftime('%A, %B %d %Y') if w.workout_date else 'No date' }}</div>
+      {% if w.notes %}<div class="wc-notes">{{ w.notes }}</div>{% endif %}
     </div>
-
-    <div class="form-group mr-2">
-      <label for="activity_type" class="mr-1">Activity</label>
-      <input type="text" id="activity_type" name="activity_type"
-             class="form-control"
-             placeholder="Running, Gym..."
-             value="{{ activity_type }}">
+    <div class="wc-stats">
+      <div class="wc-stat">
+        <div class="val" style="color:{{ color_map.get(w.activity_type, '#C27EE0') }}">{{ w.duration_minutes }}</div>
+        <div class="lbl">minutes</div>
+      </div>
+      <div class="wc-stat">
+        <div class="val" style="color:#E8B45A">{{ w.calories }}</div>
+        <div class="lbl">kcal</div>
+      </div>
     </div>
+    <span class="badge badge-{{ w.activity_type | lower }}">{{ w.activity_type }}</span>
+  </div>
+  {% endfor %}
 
-    <button type="submit" class="btn btn-primary mr-2">Filter</button>
-    <a href="{{ url_for('list_workouts') }}" class="btn btn-secondary">Clear</a>
-  </form>
-
-  {% if workouts %}
-    <table class="table table-striped mt-3">
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Activity</th>
-          <th>Duration (min)</th>
-          <th>Calories</th>
-          <th>Notes</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for w in workouts %}
-          <tr>
-            <td>{{ w.workout_date }}</td>
-            <td>{{ w.activity_type }}</td>
-            <td>{{ w.duration_minutes }}</td>
-            <td>{{ w.calories }}</td>
-            <td>{{ w.notes or '' }}</td>
-            <td>
-              <a href="{{ url_for('edit_workout', workout_id=w.id) }}"
-                 class="btn btn-sm btn-warning mb-1">
-                Edit
-              </a>
-              <a href="{{ url_for('delete_workout', workout_id=w.id) }}"
-                 onclick="return confirm('Delete this workout?');"
-                 class="btn btn-sm btn-danger">
-                Delete
-              </a>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p class="mt-3">
-      No workouts logged yet.
-      <a href="{{ url_for('add_workout') }}" class="btn btn-success btn-sm ml-2">
-        + Add your first workout
-      </a>
-    </p>
-  {% endif %}
+{% else %}
+  <div class="card">
+    <div class="empty-cta">
+      <div style="font-size:48px">🏁</div>
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:600;text-align:center">No workouts logged yet</div>
+        <div style="font-size:13px;color:var(--text-muted);text-align:center;margin-top:6px">Start tracking your fitness journey today!</div>
+      </div>
+      <a href="{{ url_for('add_workout') }}" class="btn btn-primary">Log your first workout</a>
+    </div>
+  </div>
+{% endif %}
 {% endblock %}
